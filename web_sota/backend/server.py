@@ -36,7 +36,14 @@ app = FastAPI(title="limx-robotics-mcp", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://127.0.0.1:11045",
+        "http://localhost:11045",
+        "tauri://localhost",
+        "http://tauri.localhost",
+        "https://tauri.localhost",
+    ],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -68,17 +75,25 @@ if dist_dir.exists():
 
 def run_dev() -> None:
     import uvicorn
-    uvicorn.run("web_sota.backend.server:app", host="127.0.0.1", port=11044, log_level="info", reload=True)
+
+    uvicorn.run(
+        "web_sota.backend.server:app", host="127.0.0.1", port=11044, log_level="info", reload=True
+    )
 
 
 if __name__ == "__main__":
     run_dev()
 
+
 @app.get("/api/llm/providers")
 async def llm_providers():
     import httpx
+
     result = {}
-    for name, url in [("ollama", "http://127.0.0.1:11434/api/tags"), ("lm_studio", "http://127.0.0.1:1234/v1/models")]:
+    for name, url in [
+        ("ollama", "http://127.0.0.1:11434/api/tags"),
+        ("lm_studio", "http://127.0.0.1:1234/v1/models"),
+    ]:
         try:
             r = await asyncio.to_thread(httpx.get, url, timeout=3)
             if r.status_code == 200:
@@ -94,4 +109,3 @@ async def llm_providers():
     if not any(result.values()):
         result["ollama"] = [{"name": "llama3.2:3b"}]
     return result
-
